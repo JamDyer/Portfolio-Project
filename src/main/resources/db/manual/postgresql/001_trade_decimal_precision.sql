@@ -1,0 +1,7 @@
+ALTER TABLE trade
+    ALTER COLUMN price TYPE NUMERIC(38, 18)
+    USING ROUND(price::NUMERIC, 18);
+
+ALTER TABLE trade
+    ALTER COLUMN quantity TYPE NUMERIC(38, 18)
+    USING ROUND(quantity::NUMERIC, 18);

@@ -5,11 +5,13 @@ import io.jamdyer.trading.portfolio.portfolio.Portfolio;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Column;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 
@@ -40,14 +42,16 @@ public class Trade {
     @NotBlank
     private String symbol;
     @Positive
-    private double quantity;
+    @Column(nullable = false, precision = 38, scale = 18)
+    private BigDecimal quantity;
     @Positive
-    private double price;
+    @Column(nullable = false, precision = 38, scale = 18)
+    private BigDecimal price;
     @Enumerated(EnumType.STRING)
     private TradeSide side;
     private LocalDateTime createdOn;
 
-    public Trade(String symbol, double quantity, double price, TradeSide side) {
+    public Trade(String symbol, BigDecimal quantity, BigDecimal price, TradeSide side) {
         this.symbol = symbol;
         this.quantity = quantity;
         this.price = price;
