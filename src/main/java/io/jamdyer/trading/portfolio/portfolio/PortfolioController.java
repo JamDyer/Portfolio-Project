@@ -1,6 +1,7 @@
 package io.jamdyer.trading.portfolio.portfolio;
 
 import io.jamdyer.trading.portfolio.position.Position;
+import io.jamdyer.trading.portfolio.position.PositionValuation;
 import io.jamdyer.trading.portfolio.trade.TradeService;
 
 import java.util.List;
@@ -52,6 +53,11 @@ public class PortfolioController {
     @RequestMapping("/portfolios/{id}/positions")
     public List<Position> getPositions(@PathVariable Integer id) {
         return tradeService.getPositions(id);
+    }
+
+    @RequestMapping("/portfolios/{id}/positions/valuation")
+    public List<PositionValuation> getPositionValuations(@PathVariable Integer id) {
+        return tradeService.getPositionValuations(id);
     }
        
 

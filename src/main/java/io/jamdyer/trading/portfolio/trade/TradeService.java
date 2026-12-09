@@ -1,10 +1,14 @@
 package io.jamdyer.trading.portfolio.trade;
 
 import io.jamdyer.trading.portfolio.position.Position;
+import io.jamdyer.trading.portfolio.position.PositionValuation;
+import io.jamdyer.trading.portfolio.marketdata.CryptoMarketDataClient;
+import io.jamdyer.trading.portfolio.marketdata.MarketDataQuote;
 import io.jamdyer.trading.portfolio.portfolio.Portfolio;
 import io.jamdyer.trading.portfolio.portfolio.PortfolioRepository;
 import io.jamdyer.trading.portfolio.user.CurrentUserService;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.HashMap;
@@ -19,12 +23,14 @@ public class TradeService {
     private final TradeRepository tradeRepository;
     private final PortfolioRepository portfolioRepository;
     private final CurrentUserService currentUserService;
+    private final CryptoMarketDataClient marketDataClient;
 
     TradeService(TradeRepository tradeRepository, PortfolioRepository portfolioRepository,
-            CurrentUserService currentUserService) {
+            CurrentUserService currentUserService, CryptoMarketDataClient marketDataClient) {
         this.tradeRepository = tradeRepository;
         this.portfolioRepository = portfolioRepository;
         this.currentUserService = currentUserService;
+        this.marketDataClient = marketDataClient;
     }
 
     public List<Trade> getAllTrades() {
@@ -72,18 +78,36 @@ public class TradeService {
         getOwnedPortfolio(portfolioId);
 
         List<Trade> trades = tradeRepository.findByPortfolioId(portfolioId);
-        Map<String, Double> positions = new HashMap<>();
+        Map<String, BigDecimal> positions = new HashMap<>();
         
         for (Trade trade : trades) {
-            double quantity = trade.getSide() == Trade.TradeSide.BUY ? trade.getQuantity() : -trade.getQuantity();
-            positions.put(trade.getSymbol(), positions.getOrDefault(trade.getSymbol(), 0.0) + quantity);
+            BigDecimal quantity = trade.getSide() == Trade.TradeSide.BUY
+                    ? trade.getQuantity()
+                    : trade.getQuantity().negate();
+            positions.merge(trade.getSymbol(), quantity, BigDecimal::add);
         }
         
         List<Position> result = new ArrayList<>();
-        for (Map.Entry<String, Double> entry : positions.entrySet()) {
+        for (Map.Entry<String, BigDecimal> entry : positions.entrySet()) {
             result.add(new Position(entry.getKey(), entry.getValue()));
         }
         return result;
+    }
+
+    public List<PositionValuation> getPositionValuations(Integer portfolioId) {
+        return getPositions(portfolioId).stream()
+                .map(position -> {
+                    MarketDataQuote quote = marketDataClient.getCryptoQuote(position.getSymbol());
+                    return new PositionValuation(
+                            position.getSymbol(),
+                            position.getQuantity(),
+                            quote.price(),
+                            quote.price().multiply(position.getQuantity()),
+                            quote.currency(),
+                            quote.source(),
+                            quote.asOf());
+                })
+                .toList();
     }
 
     private Portfolio getOwnedPortfolio(Integer portfolioId) {
